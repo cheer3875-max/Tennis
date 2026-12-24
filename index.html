@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D1117" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CourtLog" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>CourtLog · 个人网球训练与装备管理</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">CourtLog</h1>
+          <p class="brand-sub" id="header-subtitle">NTRP 3.0–3.5 · 平击控向 · 过网容错</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="切换深色/强光浅色模式" title="切换深色/强光浅色模式">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="app-main">
+      <!-- ================= Tab 1: 今日训练 / 赛前检查 ================= -->
+      <section class="tab-view active" id="view-home" data-tab="home">
+        <!-- 置顶可折叠：过网高度自检提醒卡片 -->
+        <article class="card reminder-card sticky-reminder" id="reminder-card">
+          <button type="button" class="reminder-header" id="btn-toggle-reminder" aria-expanded="true">
+            <div class="reminder-title-wrap">
+              <span class="badge badge-warn">核心痛点提醒</span>
+              <h2>过网高度 &amp; 容错自检</h2>
+            </div>
+            <span class="chevron" id="reminder-chevron">▾</span>
+          </button>
+          <div class="reminder-body" id="reminder-body">
+            <ul class="reminder-list">
+              <li><strong>安全高度</strong>：过网 ≥ 网带上方 <em>1 个拍头</em>（留足容错空间）</li>
+              <li><strong>击球点</strong>：半西方式握拍，<em>击球点向前找</em>，避免被顶着平推</li>
+              <li><strong>线路策略</strong>：先保<em>深度与中路安全区</em>，有把握再主动压线变线</li>
+              <li><strong>节奏变化</strong>：善用切削、网前截击与分腿垫步，主动调动对手</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 快速 2 小时训练计时 & 场边实时下网计数 -->
+        <article class="card timer-card">
+          <div class="card-head">
+            <h2>本次训练计时</h2>
+            <span class="pill" id="timer-target-pill">目标 2.0 小时</span>
+          </div>
+
+          <div class="timer-display-row">
+            <div class="timer-clock" id="timer-clock">00:00:00</div>
+            <div class="timer-meta">
+              <span id="timer-status-text">待开始</span>
+              <span class="hydration-tip" id="hydration-tip">💧 建议每 25 分钟补电解质水</span>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="timer-progress" style="width: 0%"></div>
+          </div>
+
+          <div class="quick-select-row">
+            <label class="field-inline">
+              <span>主用球拍</span>
+              <select id="home-racket-select"></select>
+            </label>
+            <label class="field-inline">
+              <span>场地 / 类型</span>
+              <select id="home-session-type">
+                <option value="底线对拉">底线对拉</option>
+                <option value="计分赛">计分赛</option>
+                <option value="单人对墙">单人对墙</option>
+                <option value="TopspinPro">TopspinPro</option>
+                <option value="SwitchedOn 反应训练">SwitchedOn 反应训练</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- 场边单手大按钮：实时下网失误计数 -->
+          <div class="live-counter-box">
+            <div class="live-counter-label">
+              <span class="counter-title">本次下网失误</span>
+              <span class="counter-sub">场边单手点按，结束自动带入日志</span>
+            </div>
+            <div class="counter-controls">
+              <button type="button" class="btn-counter btn-minus" id="btn-home-net-minus" aria-label="下网失误减一">−1</button>
+              <span class="counter-value" id="home-net-count">0</span>
+              <button type="button" class="btn-counter btn-plus" id="btn-home-net-plus" aria-label="下网失误加一">+1</button>
+            </div>
+          </div>
+
+          <div class="timer-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-timer-start">开始训练</button>
+            <button type="button" class="btn btn-secondary btn-lg hidden" id="btn-timer-pause">暂停</button>
+            <button type="button" class="btn btn-accent btn-lg" id="btn-timer-finish">结束并记日志</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-timer-reset" title="重置计时器">重置</button>
+          </div>
+        </article>
+
+        <!-- 赛前装备与补给勾选清单 -->
+        <article class="card checklist-card">
+          <div class="card-head">
+            <div>
+              <h2>赛前装备与补给清单</h2>
+              <p class="card-sub">常去：广宁县体育中心网球场</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-checklist">重置勾选</button>
+          </div>
+
+          <div class="checklist-progress-text" id="checklist-progress-text">已准备 0 / 0 项</div>
+
+          <div class="checklist-group">
+            <h3>今日携带球拍</h3>
+            <div class="chip-grid" id="home-racket-chips"></div>
+          </div>
+
+          <div class="checklist-group">
+            <h3>必带配件 &amp; 补水</h3>
+            <div class="check-list" id="home-checklist-items"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= Tab 2: 训练日志与复盘 ================= -->
+      <section class="tab-view" id="view-log" data-tab="log">
+        <div class="filter-bar">
+          <select id="filter-racket" aria-label="按球拍筛选">
+            <option value="all">全部球拍</option>
+          </select>
+          <select id="filter-type" aria-label="按训练类型筛选">
+            <option value="all">全部类型</option>
+            <option value="底线对拉">底线对拉</option>
+            <option value="单人对墙">单人对墙</option>
+            <option value="计分赛">计分赛</option>
+            <option value="TopspinPro">TopspinPro</option>
+            <option value="SwitchedOn 反应训练">SwitchedOn 反应训练</option>
+          </select>
+        </div>
+
+        <div class="log-summary-strip" id="log-summary-strip"></div>
+
+        <div class="log-list" id="log-list"></div>
+      </section>
+
+      <!-- ================= Tab 3: 装备与线床管理 ================= -->
+      <section class="tab-view" id="view-gear" data-tab="gear">
+        <div class="section-head">
+          <div>
+            <h2>球拍与线床库</h2>
+            <p class="card-sub">记录日志后自动累加当前线床小时数</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-racket">+ 球拍</button>
+        </div>
+        <div class="racket-list" id="racket-list"></div>
+
+        <div class="section-head mt-lg">
+          <div>
+            <h2>消耗品库存</h2>
+            <p class="card-sub">低于警戒值自动高亮提醒补货</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-add-supply">+ 消耗品</button>
+        </div>
+        <div class="supply-list" id="supply-list"></div>
+
+        <div class="section-head mt-lg">
+          <div>
+            <h2>球鞋与护具清单</h2>
+            <p class="card-sub">常规轮换装备参考</p>
+          </div>
+        </div>
+        <div class="card static-gear-card" id="footwear-list"></div>
+      </section>
+
+      <!-- ================= Tab 4: 统计与设置 ================= -->
+      <section class="tab-view" id="view-stats" data-tab="stats">
+        <div class="stats-kpi-grid" id="stats-kpi-grid"></div>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>过网高度控制趋势</h2>
+            <span class="card-sub">近 10 次记录 (1–5 分)</span>
+          </div>
+          <div class="chart-box" id="chart-clearance"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>下网失误次数对比</h2>
+            <span class="card-sub">近 10 次记录 (越低越好)</span>
+          </div>
+          <div class="chart-box" id="chart-net-errors"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>各球拍使用时长占比</h2>
+            <span class="card-sub">累计全部训练</span>
+          </div>
+          <div class="bar-list" id="chart-racket-share"></div>
+        </article>
+
+        <article class="card settings-card">
+          <div class="card-head">
+            <h2>数据备份与显示设置</h2>
+          </div>
+          <div class="settings-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-export-json">导出 JSON 备份</button>
+            <button type="button" class="btn btn-secondary btn-lg" id="btn-import-json">导入 JSON 恢复</button>
+            <input type="file" id="input-import-file" accept=".json,application/json" class="hidden" />
+          </div>
+          <div class="settings-row">
+            <div>
+              <strong>户外强光浅色模式</strong>
+              <p class="card-sub">大太阳室外场推荐开启，提升白底黑字对比度</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-theme">切换模式</button>
+          </div>
+          <div class="settings-row danger-row">
+            <div>
+              <strong>恢复默认初始数据</strong>
+              <p class="card-sub">重置 4 把默认球拍、消耗品与示例记录</p>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-reset-demo">重置数据</button>
+          </div>
+          <p class="storage-note">所有数据均保存在浏览器本地 IndexedDB 中，支持离线使用。建议每月导出一次 JSON 备份。</p>
+        </article>
+      </section>
+    </main>
+
+    <!-- 悬浮加号按钮 (FAB) -->
+    <button type="button" class="fab" id="btn-fab" aria-label="快速新增">
+      <span>+</span>
+    </button>
+
+    <!-- 底部固定导航栏 -->
+    <nav class="bottom-nav" aria-label="主导航">
+      <button type="button" class="nav-item active" data-target="home">
+        <span class="nav-icon" aria-hidden="true">🎾</span>
+        <span class="nav-label">首页</span>
+      </button>
+      <button type="button" class="nav-item" data-target="log">
+        <span class="nav-icon" aria-hidden="true">📋</span>
+        <span class="nav-label">日志</span>
+      </button>
+      <button type="button" class="nav-item" data-target="gear">
+        <span class="nav-icon" aria-hidden="true">🎒</span>
+        <span class="nav-label">装备</span>
+      </button>
+      <button type="button" class="nav-item" data-target="stats">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span class="nav-label">统计</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= Modal 1: 新增 / 编辑训练日志 ================= -->
+  <div class="modal-backdrop hidden" id="modal-log" role="dialog" aria-modal="true" aria-labelledby="modal-log-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-log-title">新增训练日志</h2>
+        <button type="button" class="icon-btn" data-close="modal-log" aria-label="关闭">✕</button>
+      </div>
+      <form id="form-log" class="modal-form">
+        <input type="hidden" id="log-id" />
+
+        <div class="form-row-2">
+          <label class="field">
+            <span>日期 <em id="log-weekday-hint" class="weekday-tag"></em></span>
+            <input type="date" id="log-date" required />
+          </label>
+          <label class="field">
+            <span>训练时长 (小时)</span>
+            <input type="number" id="log-duration" step="0.5" min="0.5" max="8" value="2" required />
+          </label>
+        </div>
+
+        <div class="quick-duration-chips">
+          <button type="button" class="chip-btn" data-dur="0.5">0.5h</button>
+          <button type="button" class="chip-btn" data-dur="1">1h</button>
+          <button type="button" class="chip-btn" data-dur="1.5">1.5h</button>
+          <button type="button" class="chip-btn active" data-dur="2">2h</button>
+          <button type="button" class="chip-btn" data-dur="2.5">2.5h</button>
+        </div>
+
+        <div class="form-row-2">
+          <label class="field">
+            <span>训练类型</span>
+            <select id="log-type" required>
+              <option value="底线对拉">底线对拉</option>
+              <option value="单人对墙">单人对墙</option>
+              <option value="计分赛">计分赛</option>
+              <option value="TopspinPro">TopspinPro</option>
+              <option value="SwitchedOn 反应训练">SwitchedOn 反应训练</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>使用球拍</span>
+            <select id="log-racket" required></select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>训练场地</span>
+          <input type="text" id="log-location" value="广宁县体育中心网球场" placeholder="例如：广宁县体育中心网球场" />
+        </label>
+
+        <!-- 核心：下网失误大按钮计数器 -->
+        <div class="form-highlight-box">
+          <div class="live-counter-box compact">
+            <div class="live-counter-label">
+              <span class="counter-title">下网失误次数</span>
+              <span class="counter-sub">平击重点关注项</span>
+            </div>
+            <div class="counter-controls">
+              <button type="button" class="btn-counter btn-minus" id="btn-log-net-minus">−1</button>
+              <span class="counter-value" id="log-net-count">0</span>
+              <button type="button" class="btn-counter btn-plus" id="btn-log-net-plus">+1</button>
+            </div>
+          </div>
+
+          <!-- 过网高度控制 1-5 -->
+          <div class="rating-field">
+            <div class="rating-label">
+              <span>过网高度控制</span>
+              <strong id="rating-clearance-desc">3 分 · 一般</strong>
+            </div>
+            <div class="rating-buttons" data-rating-group="clearance">
+              <button type="button" class="rate-btn" data-val="1">1</button>
+              <button type="button" class="rate-btn" data-val="2">2</button>
+              <button type="button" class="rate-btn active" data-val="3">3</button>
+              <button type="button" class="rate-btn" data-val="4">4</button>
+              <button type="button" class="rate-btn" data-val="5">5</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 其余三项专属评分 -->
+        <div class="rating-grid">
+          <div class="rating-field">
+            <div class="rating-label"><span>深度与变线成功率</span></div>
+            <div class="rating-buttons" data-rating-group="depth">
+              <button type="button" class="rate-btn" data-val="1">1</button>
+              <button type="button" class="rate-btn" data-val="2">2</button>
+              <button type="button" class="rate-btn active" data-val="3">3</button>
+              <button type="button" class="rate-btn" data-val="4">4</button>
+              <button type="button" class="rate-btn" data-val="5">5</button>
+            </div>
+          </div>
+
+          <div class="rating-field">
+            <div class="rating-label"><span>切削 / 截击运用</span></div>
+            <div class="rating-buttons" data-rating-group="sliceVolley">
+              <button type="button" class="rate-btn" data-val="1">1</button>
+              <button type="button" class="rate-btn" data-val="2">2</button>
+              <button type="button" class="rate-btn active" data-val="3">3</button>
+              <button type="button" class="rate-btn" data-val="4">4</button>
+              <button type="button" class="rate-btn" data-val="5">5</button>
+            </div>
+          </div>
+
+          <div class="rating-field">
+            <div class="rating-label"><span>脚步与分腿垫步</span></div>
+            <div class="rating-buttons" data-rating-group="footwork">
+              <button type="button" class="rate-btn" data-val="1">1</button>
+              <button type="button" class="rate-btn" data-val="2">2</button>
+              <button type="button" class="rate-btn active" data-val="3">3</button>
+              <button type="button" class="rate-btn" data-val="4">4</button>
+              <button type="button" class="rate-btn" data-val="5">5</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>复盘备注</span>
+          <textarea id="log-notes" rows="3" placeholder="记录今天的手感、过网高度调整、变线时机、补水与体能状态..."></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-log">删除</button>
+          <button type="submit" class="btn btn-primary btn-lg flex-1">保存日志</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= Modal 2: 新增 / 编辑球拍与线床 ================= -->
+  <div class="modal-backdrop hidden" id="modal-racket" role="dialog" aria-modal="true" aria-labelledby="modal-racket-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-racket-title">编辑球拍与线床</h2>
+        <button type="button" class="icon-btn" data-close="modal-racket" aria-label="关闭">✕</button>
+      </div>
+      <form id="form-racket" class="modal-form">
+        <input type="hidden" id="racket-id" />
+        <label class="field">
+          <span>球拍型号</span>
+          <input type="text" id="racket-name" required placeholder="例如：Prince Phantom 97P" />
+        </label>
+        <div class="form-row-2">
+          <label class="field">
+            <span>重量 (g)</span>
+            <input type="number" id="racket-weight" min="200" max="400" step="1" placeholder="320" />
+          </label>
+          <label class="field">
+            <span>换线提醒阈值 (小时)</span>
+            <input type="number" id="racket-threshold" min="5" max="60" step="1" value="18" required />
+          </label>
+        </div>
+        <label class="field">
+          <span>当前球线型号</span>
+          <input type="text" id="racket-string" placeholder="例如：Luxilon 4G" />
+        </label>
+        <div class="form-row-2">
+          <label class="field">
+            <span>穿线磅数</span>
+            <input type="text" id="racket-tension" placeholder="例如：46/44 lbs" />
+          </label>
+          <label class="field">
+            <span>穿线日期</span>
+            <input type="date" id="racket-string-date" required />
+          </label>
+        </div>
+        <label class="field">
+          <span>当前线床初始/校准时长 (小时)</span>
+          <input type="number" id="racket-base-hours" min="0" max="100" step="0.5" value="0" />
+        </label>
+        <label class="field">
+          <span>备注（握把/手感/子母线说明）</span>
+          <input type="text" id="racket-note" placeholder="例如：半西方式主力拍，偏平击控球" />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-racket">删除</button>
+          <button type="submit" class="btn btn-primary btn-lg flex-1">保存球拍</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= Modal 3: 新增 / 编辑消耗品 ================= -->
+  <div class="modal-backdrop hidden" id="modal-supply" role="dialog" aria-modal="true" aria-labelledby="modal-supply-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-supply-title">新增消耗品</h2>
+        <button type="button" class="icon-btn" data-close="modal-supply" aria-label="关闭">✕</button>
+      </div>
+      <form id="form-supply" class="modal-form">
+        <input type="hidden" id="supply-id" />
+        <label class="field">
+          <span>名称</span>
+          <input type="text" id="supply-name" required placeholder="例如：干性手胶" />
+        </label>
+        <div class="form-row-3">
+          <label class="field">
+            <span>当前数量</span>
+            <input type="number" id="supply-qty" min="0" max="999" required value="5" />
+          </label>
+          <label class="field">
+            <span>单位</span>
+            <input type="text" id="supply-unit" required value="条" placeholder="条/片/瓶" />
+          </label>
+          <label class="field">
+            <span>补货警戒值</span>
+            <input type="number" id="supply-min" min="0" max="999" required value="2" />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-supply">删除</button>
+          <button type="submit" class="btn btn-primary btn-lg flex-1">保存消耗品</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
